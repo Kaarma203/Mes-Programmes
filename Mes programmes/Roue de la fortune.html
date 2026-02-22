@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roue de la Fortune Premium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Changement pour un doré/marron doux au lieu du mauve */
+            --primary: #d4a373; 
+            --bg: #f5ebe0;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            /* Remplacement du dégradé mauve par un dégradé beige chaleureux */
+            background: radial-gradient(circle at center, #f5ebe0 0%, #e3d5ca 100%);
+            color: #4a3f35;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #resultContainer {
+            text-align: center;
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        #resultDisplay {
+            font-size: 5rem;
+            font-weight: 900;
+            /* Changement de la couleur du texte pour le contraste sur beige */
+            color: #4a3f35;
+            text-shadow: 0 0 20px rgba(212, 163, 115, 0.3);
+            text-transform: uppercase;
+            margin: 0;
+            letter-spacing: -2px;
+        }
+
+        .shake { animation: shakeAnim 0.5s ease-in-out; }
+        @keyframes shakeAnim {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); color: #d4a373; }
+        }
+
+        .main-content {
+            display: flex;
+            gap: 60px;
+            align-items: flex-start;
+            justify-content: center;
+            width: 100%;
+            max-width: 1600px;
+        }
+
+        /* --- SECTION ROUE --- */
+        .wheel-wrapper {
+            position: relative;
+            background: var(--glass);
+            padding: 50px;
+            border-radius: 60px;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.1); /* Ombre plus douce pour le beige */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .pointer {
+            position: absolute;
+            top: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 30px solid transparent;
+            border-right: 30px solid transparent;
+            border-top: 60px solid #d4a373; /* Changement couleur pointeur */
+            z-index: 100;
+            filter: drop-shadow(0 8px 4px rgba(0,0,0,0.1));
+        }
+
+        canvas {
+            transition: transform 7s cubic-bezier(0.1, 0, 0, 1);
+            border-radius: 50%;
+            border: 15px solid #d6ccc2; /* Bordure beige foncée */
+            background: #fff;
+        }
+
+        /* --- SECTION CONTRÔLES --- */
+        .panel {
+            width: 420px;
+            background: var(--glass);
+            padding: 35px;
+            border-radius: 40px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.08);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            flex: 1;
+            padding: 18px;
+            border: 2px solid #edede9;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+            background: #fff;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 20px;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        .btn-add { background: var(--primary); color: white; padding: 0 25px; font-size: 1.5rem; }
+        .btn-spin { 
+            background: #d4a373; color: white; 
+            padding: 25px; font-size: 1.8rem; 
+            margin-top: 30px; width: 100%;
+            box-shadow: 0 15px 30px rgba(212, 163, 115, 0.3);
+            letter-spacing: 1px;
+        }
+        .btn-reset { background: #edede9; color: #a39181; width: 100%; margin-top: 20px; padding: 15px; }
+
+        button:hover:not(:disabled) { transform: translateY(-3px); filter: brightness(1.05); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* --- LISTE DES MOTS --- */
+        ul { list-style: none; padding: 0; max-height: 400px; overflow-y: auto; margin-top: 10px; }
+        li {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 14px 20px; background: #fff; margin-bottom: 10px;
+            border-radius: 18px; border: 1px solid #edede9;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            font-weight: 600;
+            color: #4a3f35;
+        }
+
+        .color-indicator {
+            width: 14px; height: 14px; border-radius: 4px; margin-right: 12px;
+            display: inline-block; border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .item-text { flex: 1; display: flex; align-items: center; }
+        .del-item { color: #d6ccc2; background: none; font-size: 1.6rem; transition: color 0.2s; }
+        .del-item:hover { color: #d4a373; }
+    </style>
+</head>
+<body>
+
+    <div id="resultContainer">
+        <h1 id="resultDisplay">PRÊT ?</h1>
+    </div>
+
+    <div class="main-content">
+        <div class="wheel-wrapper">
+            <div class="pointer"></div>
+            <canvas id="canvas" width="600" height="600"></canvas>
+            <button id="spinBtn" class="btn-spin" onclick="tourner()">LANCER LA ROUE</button>
+        </div>
+
+        <div class="panel">
+            <div class="input-group">
+                <input type="text" id="wordInput" placeholder="Entrez un choix..." maxlength="30">
+                <button class="btn-add" onclick="ajouter()">+</button>
+            </div>
+            <ul id="listItems"></ul>
+            <button class="btn-reset" onclick="reset()">Réinitialiser la liste</button>
+        </div>
+    </div>
+
+    <script>
+        // Palette de couleurs vive et contrastée
+        const paletteCouleurs = [
+            "#6c5ce7", "#00cec9", "#ff7675", "#fdcb6e", "#e84393", 
+            "#00b894", "#0984e3", "#fab1a0", "#a29bfe", "#ff9f43"
+        ];
+
+        let segments = JSON.parse(localStorage.getItem('roue_data_v4')) || ["Pizza", "Burger", "Sushi", "Salade"];
+        
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const resultDisplay = document.getElementById('resultDisplay');
+        let angleActuel = 0;
+        let enMouvement = false;
+
+        function save() {
+            localStorage.setItem('roue_data_v4', JSON.stringify(segments));
+            refresh();
+        }
+
+        function ajouter() {
+            const input = document.getElementById('wordInput');
+            const val = input.value.trim();
+            if(val && !enMouvement) {
+                segments.push(val);
+                input.value = "";
+                save();
+            }
+        }
+
+        function supprimer(idx) {
+            if(enMouvement) return;
+            segments.splice(idx, 1);
+            save();
+        }
+
+        function reset() {
+            if(confirm("Effacer tous les mots ?") && !enMouvement) {
+                segments = [];
+                save();
+            }
+        }
+
+        function refresh() {
+            const list = document.getElementById('listItems');
+            list.innerHTML = "";
+            segments.forEach((s, i) => {
+                const color = paletteCouleurs[i % paletteCouleurs.length];
+                list.innerHTML += `
+                    <li>
+                        <div class="item-text">
+                            <span class="color-indicator" style="background:${color}"></span>
+                            ${s}
+                        </div>
+                        <button class="del-item" onclick="supprimer(${i})">×</button>
+                    </li>`;
+            });
+            dessiner();
+        }
+
+        function dessiner() {
+            const size = canvas.width;
+            const center = size / 2;
+            ctx.clearRect(0, 0, size, size);
+
+            if(segments.length === 0) {
+                ctx.fillStyle = "#94a3b8";
+                ctx.textAlign = "center";
+                ctx.font = "bold 24px Poppins";
+                ctx.fillText("Ajoutez des éléments", center, center);
+                return;
+            }
+
+            const arc = (Math.PI * 2) / segments.length;
+
+            segments.forEach((texte, i) => {
+                const angle = i * arc;
+                
+                // Dessin du quartier
+                ctx.beginPath();
+                ctx.fillStyle = paletteCouleurs[i % paletteCouleurs.length];
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, center - 10, angle, angle + arc);
+                ctx.lineTo(center, center);
+                ctx.fill();
+                
+                // Bordure interne blanche subtile
+                ctx.strokeStyle = "rgba(255,255,255,0.15)";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Texte
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "white";
+                
+                let fontSize = Math.min(28, (center / segments.length) * 2);
+                if(texte.length > 12) fontSize *= 0.8;
+                
+                ctx.font = `900 ${fontSize}px Poppins`;
+                // Contrainte de largeur pour ne pas toucher le centre ni le bord (pointeur)
+                const maxTextWidth = center - 80;
+                ctx.fillText(texte, center - 60, fontSize/3, maxTextWidth);
+                ctx.restore();
+            });
+
+            // Cercle central (Donut style)
+            ctx.beginPath();
+            ctx.arc(center, center, 40, 0, Math.PI * 2);
+            ctx.fillStyle = "#1e293b";
+            ctx.fill();
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+        }
+
+        function tourner() {
+            if(enMouvement || segments.length === 0) return;
+            
+            enMouvement = true;
+            resultDisplay.classList.remove('shake');
+            resultDisplay.textContent = "C'EST PARTI !";
+            document.getElementById('spinBtn').disabled = true;
+
+            // Rotation : minimum 8 tours + aléatoire
+            const tours = 360 * 8;
+            const randomExtra = Math.floor(Math.random() * 360);
+            const rotationTotale = tours + randomExtra;
+            
+            angleActuel += rotationTotale;
+            canvas.style.transform = `rotate(${angleActuel}deg)`;
+
+            setTimeout(() => {
+                enMouvement = false;
+                document.getElementById('spinBtn').disabled = false;
+                
+                // --- CALCUL DU GAGNANT ---
+                // 1. On normalise l'angle actuel pour être entre 0 et 359
+                const angleNormalise = angleActuel % 360;
+                
+                // 2. Le pointeur est à 270° (en haut). On cherche quel segment est à 270°.
+                // Math : (PositionPointeur - RotationRoue)
+                let angleGagnant = (270 - angleNormalise + 360) % 360;
+                
+                // 3. Conversion de l'angle en index de tableau
+                const indexGagnant = Math.floor(angleGagnant / (360 / segments.length));
+                
+                resultDisplay.textContent = segments[indexGagnant];
+                resultDisplay.classList.add('shake');
+            }, 7100); // 7s de transition + 100ms de marge
+        }
+
+        document.getElementById('wordInput').addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') ajouter();
+        });
+
+        // Initialisation
+        refresh();
+    </script>
+</body>
+</html>
